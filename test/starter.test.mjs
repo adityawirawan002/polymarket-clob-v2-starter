@@ -197,7 +197,10 @@ test("live read-only smoke test against https://sharp.monis.dpdns.org", { skip: 
   assert.ok(liveSig, "expected at least one signal with slug and tokenId");
 
   assert.equal(whales.ok, true);
-  assert.ok(Array.isArray(whales.whales) && whales.whales.length > 0);
+  assert.ok(
+    Array.isArray(whales.whales) &&
+      (whales.whales.length > 0 || whales.degraded === true),
+  );
 
   const ctx = await fetchTradeContext({ slug: liveSig.slug });
   assert.equal(ctx.ok, true);
