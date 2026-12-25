@@ -1,0 +1,52 @@
+{
+  "name": "polymarket-clob-v2-starter",
+  "version": "1.0.0",
+  "description": "Zero-dependency ESM + TypeScript Polymarket CLOB V2 non-custodial starter kit & interactive EIP-712 playground with Quarter-Kelly sizing and live Sharp whale signals.",
+  "type": "module",
+  "main": "./src/clobV2Client.mjs",
+  "types": "./src/clobV2Client.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/clobV2Client.d.ts",
+      "import": "./src/clobV2Client.mjs",
+      "default": "./src/clobV2Client.mjs"
+    }
+  },
+  "files": [
+    "src/",
+    "examples/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/starter.test.mjs",
+    "example": "node examples/build-unsigned-order.mjs"
+  },
+  "keywords": [
+    "polymarket",
+    "clob",
+    "clob-v2",
+    "eip-712",
+    "prediction-markets",
+    "typescript",
+    "trading-terminal",
+    "web3",
+    "defi",
+    "non-custodial",
+    "quarter-kelly"
+  ],
+  "author": "Moni <adityawirawan002>",
+  "license": "MIT",
+  "homepage": "https://adityawirawan002.github.io/polymarket-clob-v2-starter/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adityawirawan002/polymarket-clob-v2-starter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/adityawirawan002/polymarket-clob-v2-starter/issues"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

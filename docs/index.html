@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polymarket CLOB V2 Non-Custodial Starter &amp; EIP-712 Playground</title>
+  <meta name="description" content="Zero-dependency Polymarket CLOB V2 non-custodial starter kit & interactive EIP-712 order builder with live Sharp whale signals and Quarter-Kelly sizing." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0e1526;
+      --surface-2: #141e35;
+      --border: #223050;
+      --text: #e6eefc;
+      --muted: #8ea1c4;
+      --accent: #00d395;
+      --accent-2: #38bdf8;
+      --danger: #fb7185;
+      --warn: #fbbf24;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #112142 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: clamp(1.35rem, 2.5vw, 1.9rem); letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin: 0; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; font-family: var(--mono);
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.live { color: var(--accent); border-color: rgba(0, 211, 149, 0.35); }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; text-decoration: none; transition: border-color .15s, transform .1s;
+    }
+    .btn:hover { border-color: var(--accent-2); text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #00d395, #0ea5e9); color: #04101b; border: none; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: rgba(14, 21, 38, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .panel-head h2 { margin: 0; font-size: 1rem; }
+    .signals-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; }
+    .signal-card {
+      width: 100%; text-align: left; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      color: var(--text); cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .signal-card:hover { border-color: var(--accent-2); }
+    .signal-card.active { border-color: var(--accent); background: rgba(0, 211, 149, 0.08); }
+    .signal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .signal-title { font-weight: 600; font-size: 0.9rem; }
+    .signal-sub { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
+    .badge {
+      font-size: 0.72rem; font-family: var(--mono); padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge-accent { background: rgba(0, 211, 149, 0.14); color: var(--accent); border: 1px solid rgba(0, 211, 149, 0.3); }
+    .metrics {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0;
+    }
+    @media (max-width: 720px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .metric-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .metric-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .metric-val { font-family: var(--mono); font-size: 0.96rem; font-weight: 700; margin-top: 4px; }
+    .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .book-col { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .book-row {
+      display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 6px;
+      cursor: pointer; font-size: 0.82rem;
+    }
+    .book-row:hover { background: rgba(56, 189, 248, 0.1); }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px;
+    }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; color: var(--muted); }
+    input, select {
+      background: #0a1020; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-family: var(--mono); font-size: 0.86rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent-2); }
+    .summary-bar {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+      background: rgba(0, 211, 149, 0.06); border: 1px solid rgba(0, 211, 149, 0.25);
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    }
+    @media (max-width: 640px) { .summary-bar { grid-template-columns: 1fr; } }
+    .warn-box {
+      background: rgba(251, 191, 36, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; margin-bottom: 10px;
+    }
+    pre {
+      margin: 0; background: #050811; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; overflow: auto; max-height: 360px;
+      font-family: var(--mono); font-size: 0.79rem; color: #c7e0ff;
+    }
+    .snippet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    @media (max-width: 720px) { .snippet-grid { grid-template-columns: 1fr; } }
+    .snippet-box {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(34, 48, 80, 0.6); }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    .mini-link {
+      font-size: 0.76rem; padding: 4px 8px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent-2); white-space: nowrap;
+    }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.75rem; }
+    .green { color: var(--accent); }
+    .red { color: var(--danger); }
+    .whale-name { font-weight: 600; }
+    footer {
+      margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.8rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Polymarket CLOB V2 Non-Custodial Starter &amp; EIP-712 Playground</h1>
+        <p class="subtitle">Zero-dependency ESM + TypeScript starter kit. Inspect live Polygon CLOB V2 orderbooks, size with Quarter-Kelly, and preview unsigned EIP-712 payloads locally.</p>
+        <div class="pill-row">
+          <span class="pill live" id="global-status">Initializing...</span>
+          <span class="pill" id="builder-code-pill">Builder: 0xa5fb3000...ad1a88 (15 bps taker / 5 bps maker)</span>
+          <span class="pill">100% Non-Custodial · Zero Private Keys</span>
+        </div>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" id="cta-quick-trade" href="https://sharp.monis.dpdns.org/?src=clob-starter" target="_blank" rel="noopener noreferrer">&#9889; Open Quick Trade on Sharp CLOB V2</a>
+        <a class="btn" href="https://sharp.monis.dpdns.org/?tab=copy&amp;src=clob-starter" target="_blank" rel="noopener noreferrer">&#128011; Copy Whales</a>
+        <a class="btn" href="https://github.com/adityawirawan002/polymarket-clob-v2-starter" target="_blank" rel="noopener noreferrer">GitHub Starter</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <section class="panel" style="margin-bottom: 18px;">
+          <div class="panel-head">
+            <h2>Live Whale Signals</h2>
+            <button class="btn btn-sm" id="btn-refresh" type="button">Refresh</button>
+          </div>
+          <div class="signals-list" id="signals-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Top Profitable Whales (7d)</h2>
+            <a class="small" href="https://sharp.monis.dpdns.org/?tab=copy&amp;src=clob-starter" target="_blank" rel="noopener noreferrer">All Whales &rarr;</a>
+          </div>
+          <table>
+            <thead>
+              <tr><th>#</th><th>Whale</th><th>7d PnL</th><th>Action</th></tr>
+            </thead>
+            <tbody id="whales-body"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="selected-question">Select a live market</h2>
+            <div class="muted small" id="selected-meta">Click any signal on the left to load live /api/trade/context orderbook depth.</div>
+          </div>
+          <span class="small mono muted" id="ctx-status"></span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-box"><div class="metric-label">Best Bid</div><div class="metric-val green" id="metric-bid">--</div></div>
+          <div class="metric-box"><div class="metric-label">Best Ask</div><div class="metric-val red" id="metric-ask">--</div></div>
+          <div class="metric-box"><div class="metric-label">Spread</div><div class="metric-val" id="metric-spread">--</div></div>
+          <div class="metric-box"><div class="metric-label">Tick Size</div><div class="metric-val" id="metric-tick">--</div></div>
+          <div class="metric-box"><div class="metric-label">Min Order</div><div class="metric-val" id="metric-min">--</div></div>
+        </div>
+
+        <div class="book-grid">
+          <div class="book-col">
+            <div class="metric-label" style="margin-bottom: 6px;">Top Bids (click to set price)</div>
+            <div id="book-bids"></div>
+          </div>
+          <div class="book-col">
+            <div class="metric-label" style="margin-bottom: 6px;">Top Asks (click to set price)</div>
+            <div id="book-asks"></div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label>Outcome
+            <select id="inp-outcome"></select>
+          </label>
+          <label>Side
+            <select id="inp-side">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </label>
+          <label>Order Type (Fee Tier)
+            <select id="inp-order-type">
+              <option value="GTC">GTC (Maker · 0.05%)</option>
+              <option value="FAK">FAK (Taker · 0.15%)</option>
+            </select>
+          </label>
+          <label>Limit Price (0.01–0.99)
+            <input id="inp-price" type="number" min="0.001" max="0.999" step="0.01" value="0.50" />
+          </label>
+          <label>Order Notional (USD)
+            <input id="inp-usd" type="number" min="1" step="1" value="25" />
+          </label>
+          <label>Quarter-Kelly Bankroll ($)
+            <div style="display:flex; gap:6px;">
+              <input id="inp-bankroll" type="number" min="10" step="50" value="500" style="width:100%;" />
+              <button class="btn btn-sm" id="btn-kelly" type="button" title="Apply 0.25x Kelly sizing">0.25x</button>
+            </div>
+          </label>
+        </div>
+
+        <label style="margin-bottom: 12px;">Optional Maker / Signer Address (Polygon 0x...)
+          <input id="inp-maker" type="text" value="0x0000000000000000000000000000000000000000" placeholder="0x..." />
+        </label>
+
+        <div class="summary-bar">
+          <div><div class="metric-label">Computed Shares</div><div class="metric-val" id="calc-shares">--</div></div>
+          <div><div class="metric-label">Tick-Aligned Notional</div><div class="metric-val" id="calc-notional">--</div></div>
+          <div><div class="metric-label">Transparent Builder Fee</div><div class="metric-val green" id="calc-fee">--</div></div>
+        </div>
+
+        <div class="warn-box" id="min-size-warn" hidden></div>
+
+        <div class="panel-head" style="margin-bottom: 8px;">
+          <h2>Unsigned EIP-712 CLOB V2 Order JSON</h2>
+          <div class="cta-row">
+            <button class="btn btn-sm" id="btn-new-salt" type="button">Regenerate Salt</button>
+            <button class="btn btn-sm" id="btn-copy-json" type="button">Copy JSON</button>
+          </div>
+        </div>
+        <pre id="eip712-output">Select a market to generate unsigned EIP-712 CLOB V2 typed data...</pre>
+
+        <div class="snippet-grid">
+          <div class="snippet-box">
+            <div>
+              <div class="metric-label">Node CLI &amp; Stdio MCP</div>
+              <code class="mono small">npx @moni73/sharp-poly-cli</code>
+            </div>
+            <button class="btn btn-sm" id="btn-copy-cli" type="button">Copy</button>
+          </div>
+          <div class="snippet-box">
+            <div>
+              <div class="metric-label">Multi-Rail AI Agent SDK</div>
+              <code class="mono small">npm i @moni73/defi-agent-tools</code>
+            </div>
+            <button class="btn btn-sm" id="btn-copy-sdk" type="button">Copy</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <div>Transparent builder fee: 0.15% taker / 0.05% maker (15/5 bps) on filled CLOB V2 trades only. Reading markets &amp; building unsigned orders is 100% free and non-custodial.</div>
+      <div>
+        <a href="https://adityawirawan002.github.io/defi-agent-tools/" target="_blank" rel="noopener noreferrer">DeFi Agent Tools</a> &middot;
+        <a href="https://adityawirawan002.github.io/polymarket-copy-trading-bot/" target="_blank" rel="noopener noreferrer">Whale Copy Simulator</a> &middot;
+        <a href="https://github.com/adityawirawan002/polymarket-whale-alert-bot" target="_blank" rel="noopener noreferrer">Whale Alert Bot</a>
+      </div>
+    </footer>
+  </div>
+  <script>
+(function () {
+  "use strict";
+
+  const SHARP_BASE = "https://sharp.monis.dpdns.org";
+  const DEFAULT_BUILDER = "0xa5fb30003b1d2a747f6bfe19a75976b0ef9641641d351e20ee205c81adad1a88";
+  const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+  const ZERO_B32 = "0x" + "0".repeat(64);
+  const DEFAULT_DOMAIN = {
+    name: "Polymarket CTF Exchange",
+    version: "3",
+    chainId: 137,
+    verifyingContract: "0xe3333700cA9d93003F00f0F71f8515005F6c00Aa"
+  };
+  const EIP712_TYPES = {
+    EIP712Domain: [
+      { name: "name", type: "string" },
+      { name: "version", type: "string" },
+      { name: "chainId", type: "uint256" },
+      { name: "verifyingContract", type: "address" }
+    ],
+    Order: [
+      { name: "salt", type: "uint256" },
+      { name: "maker", type: "address" },
+      { name: "signer", type: "address" },
+      { name: "tokenId", type: "uint256" },
+      { name: "makerAmount", type: "uint256" },
+      { name: "takerAmount", type: "uint256" },
+      { name: "side", type: "uint8" },
+      { name: "signatureType", type: "uint8" },
+      { name: "timestamp", type: "uint256" },
+      { name: "metadata", type: "bytes32" },
+      { name: "builder", type: "bytes32" }
+    ]
+  };
+
+  const state = {
+    builderConfig: null,
+    signals: [],
+    whales: [],
+    selectedSignal: null,
+    tradeContext: null,
+    selectedOutcomeIdx: 0,
+    side: "BUY",
+    orderType: "GTC",
+    price: 0.5,
+    usd: 25,
+    bankroll: 500,
+    maker: ZERO_ADDR,
+    salt: String(Math.floor(Math.random() * 900000000000) + 1000000000),
+    lastOrderJson: ""
+  };
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function fmtUsd(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return "--";
+    if (Math.abs(v) >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+    if (Math.abs(v) >= 1e3) return "$" + v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return "$" + v.toFixed(2);
+  }
+
+  function fmtPrice(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return "--";
+    return (v * 100).toFixed(1) + "\u00a2 (" + v.toFixed(3) + ")";
+  }
+
+  function floorDec(val, dec) {
+    const f = Math.pow(10, dec);
+    return Math.floor(Number(val) * f + 1e-9) / f;
+  }
+
+  function tickDecimals(tickSize) {
+    const map = { "0.1": [1, 2, 3], "0.01": [2, 2, 4], "0.001": [3, 2, 5], "0.0001": [4, 2, 6] };
+    return map[String(tickSize || "0.01")] || [2, 2, 4];
+  }
+
+  function quarterKelly(bankroll, price, edgeBps) {
+    const b = Number(bankroll);
+    const p = Number(price);
+    if (!Number.isFinite(b) || b <= 0 || !Number.isFinite(p) || p <= 0 || p >= 1) return 0;
+    const winProb = Math.min(0.995, p + Number(edgeBps || 250) / 10000);
+    if (winProb <= p) return 0;
+    const fStar = (winProb - p) / (1 - p);
+    return Math.round(Math.min(b, b * fStar * 0.25) * 100) / 100;
+  }
+
+  function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      const orig = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function () { btn.textContent = orig; }, 1400);
+    }).catch(function () {});
+  }
+
+  function getActiveTokenId() {
+    const ctx = state.tradeContext;
+    const sig = state.selectedSignal;
+    const ids = (ctx && ctx.market && (ctx.market.clobTokenIds || ctx.market.positionIds)) ||
+      (sig && sig.market && (sig.market.clobTokenIds || sig.market.positionIds)) || [];
+    if (ids[state.selectedOutcomeIdx]) return String(ids[state.selectedOutcomeIdx]);
+    return String((ctx && ctx.assetId) || (sig && sig.tokenId) || "");
+  }
+
+  function buildOrderPreview() {
+    const cfg = state.builderConfig || {};
+    const ctx = state.tradeContext || {};
+    const tokenId = getActiveTokenId();
+    const tickSize = String(ctx.tickSize || "0.01");
+    const minOrderSize = Number(ctx.minOrderSize || 5);
+    const prec = tickDecimals(tickSize);
+    const cleanPrice = floorDec(Math.max(0.001, Math.min(0.999, Number(state.price) || 0.5)), prec[0]);
+    const rawUsd = Math.max(0.01, Number(state.usd) || 25);
+    const shares = floorDec(rawUsd / cleanPrice, prec[1]);
+    const notional = floorDec(shares * cleanPrice, prec[2]);
+    const usdAtomic = Math.round(notional * 1000000);
+    const sharesAtomic = Math.round(shares * 1000000);
+    const isSell = state.side === "SELL";
+    const takerBps = Number(cfg.takerFeeBps || 15);
+    const makerBps = Number(cfg.makerFeeBps || 5);
+    const isTaker = state.orderType === "FAK" || state.orderType === "FOK";
+    const feeBps = isTaker ? takerBps : makerBps;
+    const feeUsd = Math.round(notional * (feeBps / 10000) * 1000000) / 1000000;
+    const makerAddr = /^0x[0-9a-fA-F]{40}$/.test(state.maker.trim()) ? state.maker.trim() : ZERO_ADDR;
+    const builderCode = (ctx.builder && ctx.builder.builderCode) || cfg.builderCode || DEFAULT_BUILDER;
+    const domain = {
+      name: (ctx.domain && ctx.domain.name) || DEFAULT_DOMAIN.name,
+      version: (ctx.domain && ctx.domain.version) || DEFAULT_DOMAIN.version,
+      chainId: Number((ctx.domain && ctx.domain.chainId) || cfg.chainId || 137),
+      verifyingContract: (ctx.domain && ctx.domain.verifyingContract) || (cfg.contracts && cfg.contracts.v2 && cfg.contracts.v2.verifyingContract) || DEFAULT_DOMAIN.verifyingContract
+    };
+
+    const payload = {
+      protocol: "clob-v2",
+      nonCustodial: true,
+      orderType: state.orderType,
+      fee: {
+        role: isTaker ? "taker" : "maker",
+        feeBps: feeBps,
+        feePct: (feeBps / 100).toFixed(2) + "%",
+        estimatedFeeUsd: feeUsd
+      },
+      typedData: {
+        types: EIP712_TYPES,
+        domain: domain,
+        primaryType: "Order",
+        message: {
+          salt: state.salt,
+          maker: makerAddr,
+          signer: makerAddr,
+          tokenId: tokenId || "0",
+          makerAmount: String(isSell ? sharesAtomic : usdAtomic),
+          takerAmount: String(isSell ? usdAtomic : sharesAtomic),
+          side: isSell ? 1 : 0,
+          signatureType: 0,
+          timestamp: String(Date.now()),
+          metadata: ZERO_B32,
+          builder: builderCode
+        }
+      }
+    };
+
+    document.getElementById("calc-shares").textContent = shares.toFixed(2) + " sh";
+    document.getElementById("calc-notional").textContent = "$" + notional.toFixed(2);
+    document.getElementById("calc-fee").textContent =
+      "$" + feeUsd.toFixed(4) + " (" + (feeBps / 100).toFixed(2) + "% " + (isTaker ? "taker" : "maker") + ")";
+    const warnEl = document.getElementById("min-size-warn");
+    if (shares < minOrderSize) {
+      warnEl.textContent = "Below market minimum (" + minOrderSize + " shares). Increase USD notional to >= $" + (minOrderSize * cleanPrice).toFixed(2) + ".";
+      warnEl.hidden = false;
+    } else {
+      warnEl.textContent = "";
+      warnEl.hidden = true;
+    }
+
+    state.lastOrderJson = JSON.stringify(payload, null, 2);
+    document.getElementById("eip712-output").textContent = state.lastOrderJson;
+  }
+
+  function renderOrderbook(ctx) {
+    const bidsEl = document.getElementById("book-bids");
+    const asksEl = document.getElementById("book-asks");
+    clear(bidsEl);
+    clear(asksEl);
+    const bids = (ctx && Array.isArray(ctx.bids) ? ctx.bids : []).slice(0, 5);
+    const asks = (ctx && Array.isArray(ctx.asks) ? ctx.asks : []).slice(0, 5);
+
+    function renderLevels(container, list, isBid) {
+      if (!list.length) {
+        container.appendChild(el("div", "muted", "No book levels"));
+        return;
+      }
+      for (let i = 0; i < list.length; i++) {
+        const lvl = list[i];
+        const row = el("div", "book-row");
+        row.appendChild(el("span", isBid ? "green mono" : "red mono", Number(lvl.price).toFixed(3)));
+        row.appendChild(el("span", "mono muted", Number(lvl.size).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " sh"));
+        row.addEventListener("click", function () {
+          state.price = Number(lvl.price);
+          document.getElementById("inp-price").value = String(state.price);
+          buildOrderPreview();
+        });
+        container.appendChild(row);
+      }
+    }
+
+    renderLevels(bidsEl, bids, true);
+    renderLevels(asksEl, asks, false);
+  }
+
+  function renderOutcomes(sig, ctx) {
+    const sel = document.getElementById("inp-outcome");
+    clear(sel);
+    const outcomes = (ctx && ctx.market && ctx.market.outcomes) ||
+      (sig && sig.market && sig.market.outcomes) ||
+      [sig && sig.outcome ? sig.outcome : "Yes"];
+    for (let i = 0; i < outcomes.length; i++) {
+      const opt = el("option", "", outcomes[i]);
+      opt.value = String(i);
+      sel.appendChild(opt);
+    }
+    sel.value = String(state.selectedOutcomeIdx < outcomes.length ? state.selectedOutcomeIdx : 0);
+  }
+
+  async function selectSignal(sig) {
+    state.selectedSignal = sig;
+    state.selectedOutcomeIdx = 0;
+    const cards = document.querySelectorAll(".signal-card");
+    cards.forEach(function (c) {
+      c.classList.toggle("active", c.dataset.id === sig.id);
+    });
+
+    document.getElementById("selected-question").textContent = sig.question || sig.slug || "Polymarket Market";
+    document.getElementById("selected-meta").textContent =
+      "Slug: " + (sig.slug || "n/a") + "  |  Sharp Score: " + (sig.sharpScore ?? "--") + "  |  Whale Flow: " + fmtUsd(sig.notionalUsd);
+    const tradeBtn = document.getElementById("cta-quick-trade");
+    tradeBtn.href = SHARP_BASE + "/?slug=" + encodeURIComponent(sig.slug || "") + "&src=clob-starter";
+
+    document.getElementById("ctx-status").textContent = "Loading live CLOB V2 book...";
+    renderOutcomes(sig, null);
+
+    try {
+      const qs = sig.slug
+        ? "slug=" + encodeURIComponent(sig.slug)
+        : "tokenId=" + encodeURIComponent(sig.tokenId || "");
+      const res = await fetch(SHARP_BASE + "/api/trade/context?" + qs, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const ctx = await res.json();
+      state.tradeContext = ctx;
+
+      document.getElementById("metric-bid").textContent = fmtPrice(ctx.bestBid);
+      document.getElementById("metric-ask").textContent = fmtPrice(ctx.bestAsk);
+      document.getElementById("metric-spread").textContent =
+        ctx.spread !== null && ctx.spread !== undefined ? (Number(ctx.spread) * 100).toFixed(2) + "\u00a2" : "--";
+      document.getElementById("metric-tick").textContent = String(ctx.tickSize || "0.01");
+      document.getElementById("metric-min").textContent = String(ctx.minOrderSize || "5") + " sh";
+      document.getElementById("ctx-status").textContent =
+        "Live CLOB V2 (" + (ctx.marketVersion || "v2") + ") | Bid Depth " + fmtUsd(ctx.bidDepthUsd) + " | Ask Depth " + fmtUsd(ctx.askDepthUsd);
+
+      const defaultPx = ctx.bestAsk ?? ctx.midpoint ?? sig.price ?? 0.5;
+      state.price = Number(defaultPx);
+      document.getElementById("inp-price").value = String(state.price);
+      renderOutcomes(sig, ctx);
+      renderOrderbook(ctx);
+      buildOrderPreview();
+    } catch (err) {
+      document.getElementById("ctx-status").textContent = "Trade context error: " + (err && err.message ? err.message : String(err));
+      state.price = Number(sig.price || 0.5);
+      document.getElementById("inp-price").value = String(state.price);
+      buildOrderPreview();
+    }
+  }
+
+  function renderSignals() {
+    const list = document.getElementById("signals-list");
+    clear(list);
+    if (!state.signals.length) {
+      list.appendChild(el("div", "muted", "No live signals available right now."));
+      return;
+    }
+    const seenSlugs = new Set();
+    const deduped = [];
+    for (let i = 0; i < state.signals.length; i++) {
+      const s = state.signals[i];
+      const key = s.slug || s.id;
+      if (seenSlugs.has(key)) continue;
+      seenSlugs.add(key);
+      deduped.push(s);
+    }
+
+    for (let i = 0; i < deduped.length; i++) {
+      const sig = deduped[i];
+      const card = el("button", "signal-card");
+      card.type = "button";
+      card.dataset.id = sig.id;
+
+      const top = el("div", "signal-top");
+      top.appendChild(el("span", "signal-title", sig.question || sig.slug));
+      top.appendChild(el("span", "badge badge-accent", "Score " + (sig.sharpScore ?? "--")));
+      card.appendChild(top);
+
+      const sub = el("div", "signal-sub");
+      sub.appendChild(el("span", sig.side === "SELL" ? "red mono" : "green mono", (sig.side || "BUY") + " " + (sig.outcome || "")));
+      sub.appendChild(el("span", "mono", fmtPrice(sig.price)));
+      sub.appendChild(el("span", "mono muted", fmtUsd(sig.notionalUsd)));
+      card.appendChild(sub);
+
+      card.addEventListener("click", function () { selectSignal(sig); });
+      list.appendChild(card);
+    }
+
+    if (deduped.length) {
+      selectSignal(deduped[0]);
+    }
+  }
+
+  function renderWhales() {
+    const tbody = document.getElementById("whales-body");
+    clear(tbody);
+    const rows = state.whales.slice(0, 8);
+    if (!rows.length) {
+      const tr = el("tr");
+      const td = el("td", "muted", "No leaderboard whales loaded.");
+      td.colSpan = 4;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    for (let i = 0; i < rows.length; i++) {
+      const w = rows[i];
+      const tr = el("tr");
+      tr.appendChild(el("td", "mono muted", "#" + w.rank));
+      const nameTd = el("td");
+      nameTd.appendChild(el("div", "whale-name", w.name || w.shortAddress));
+      nameTd.appendChild(el("div", "mono muted small", w.shortAddress || w.address.slice(0, 10)));
+      tr.appendChild(nameTd);
+      tr.appendChild(el("td", "mono green", "+" + fmtUsd(w.pnlUsd)));
+      const actTd = el("td");
+      const link = el("a", "mini-link", "Copy Whale");
+      link.href = SHARP_BASE + "/?tab=copy&wallet=" + encodeURIComponent(w.address) + "&src=clob-starter";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      actTd.appendChild(link);
+      tr.appendChild(actTd);
+      tbody.appendChild(tr);
+    }
+  }
+
+  async function boot() {
+    const statusEl = document.getElementById("global-status");
+    statusEl.textContent = "Connecting to sharp.monis.dpdns.org...";
+    try {
+      const [cfgRes, sigRes, whaleRes] = await Promise.all([
+        fetch(SHARP_BASE + "/api/builder/config", { headers: { Accept: "application/json" } }),
+        fetch(SHARP_BASE + "/api/signals", { headers: { Accept: "application/json" } }),
+        fetch(SHARP_BASE + "/api/leaderboard/whales?timePeriod=week&limit=10", { headers: { Accept: "application/json" } })
+      ]);
+
+      if (cfgRes.ok) {
+        state.builderConfig = await cfgRes.json();
+        document.getElementById("builder-code-pill").textContent =
+          "Builder: " + state.builderConfig.builderCode.slice(0, 12) + "..." + state.builderConfig.builderCode.slice(-6) +
+          " (" + state.builderConfig.takerFeeBps + " bps taker / " + state.builderConfig.makerFeeBps + " bps maker)";
+      }
+      if (sigRes.ok) {
+        const sData = await sigRes.json();
+        state.signals = Array.isArray(sData.signals) ? sData.signals : [];
+      }
+      if (whaleRes.ok) {
+        const wData = await whaleRes.json();
+        state.whales = Array.isArray(wData.whales) ? wData.whales : [];
+      }
+      statusEl.textContent = "Live Polygon CLOB V2 feed connected (" + state.signals.length + " signals, " + state.whales.length + " whales)";
+      renderSignals();
+      renderWhales();
+    } catch (err) {
+      statusEl.textContent = "Live fetch error: " + (err && err.message ? err.message : String(err));
+    }
+  }
+
+  function wireControls() {
+    document.getElementById("inp-outcome").addEventListener("change", function (e) {
+      state.selectedOutcomeIdx = Number(e.target.value) || 0;
+      const sig = state.selectedSignal;
+      const prices = (sig && sig.market && sig.market.outcomePrices) || [];
+      if (prices[state.selectedOutcomeIdx]) {
+        state.price = Number(prices[state.selectedOutcomeIdx]);
+        document.getElementById("inp-price").value = String(state.price);
+      }
+      buildOrderPreview();
+    });
+    document.getElementById("inp-side").addEventListener("change", function (e) {
+      state.side = e.target.value;
+      buildOrderPreview();
+    });
+    document.getElementById("inp-order-type").addEventListener("change", function (e) {
+      state.orderType = e.target.value;
+      buildOrderPreview();
+    });
+    document.getElementById("inp-price").addEventListener("input", function (e) {
+      state.price = Number(e.target.value);
+      buildOrderPreview();
+    });
+    document.getElementById("inp-usd").addEventListener("input", function (e) {
+      state.usd = Number(e.target.value);
+      buildOrderPreview();
+    });
+    document.getElementById("inp-maker").addEventListener("input", function (e) {
+      state.maker = e.target.value;
+      buildOrderPreview();
+    });
+    document.getElementById("btn-kelly").addEventListener("click", function () {
+      const bankroll = Number(document.getElementById("inp-bankroll").value) || 500;
+      const stake = quarterKelly(bankroll, state.price, 300);
+      const minUsd = Math.ceil(Number((state.tradeContext && state.tradeContext.minOrderSize) || 5) * state.price * 100) / 100 + 0.05;
+      state.usd = Math.max(stake, minUsd);
+      document.getElementById("inp-usd").value = state.usd.toFixed(2);
+      buildOrderPreview();
+    });
+    document.getElementById("btn-new-salt").addEventListener("click", function () {
+      state.salt = String(Math.floor(Math.random() * 900000000000) + 1000000000);
+      buildOrderPreview();
+    });
+    document.getElementById("btn-copy-json").addEventListener("click", function (e) {
+      copyText(state.lastOrderJson, e.currentTarget);
+    });
+    document.getElementById("btn-copy-cli").addEventListener("click", function (e) {
+      copyText("npx @moni73/sharp-poly-cli", e.currentTarget);
+    });
+    document.getElementById("btn-copy-sdk").addEventListener("click", function (e) {
+      copyText("npm i @moni73/defi-agent-tools", e.currentTarget);
+    });
+    document.getElementById("btn-refresh").addEventListener("click", boot);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    wireControls();
+    boot();
+  });
+})();
+
+  </script>
+</body>
+</html>
