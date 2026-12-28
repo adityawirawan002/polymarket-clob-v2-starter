@@ -86,8 +86,10 @@ When you sign and execute an order attributed to Sharp's Polymarket CLOB V2 buil
 ## Ecosystem & Related Tools
 
 - **Live Web Terminal & Copy-Trading:** [sharp.monis.dpdns.org](https://sharp.monis.dpdns.org/?src=clob-starter)
-- **Node CLI & Stdio MCP:** `npx @moni73/sharp-poly-cli`
-- **Multi-Rail AI Agent Toolpack (Node/TS):** [`@moni73/defi-agent-tools`](https://github.com/adityawirawan002/defi-agent-tools) (`npm i @moni73/defi-agent-tools`)
+- **Node CLI & Stdio MCP:** `npx @moni73/sharp-poly-cli@1.4.2` ([npm](https://www.npmjs.com/package/@moni73/sharp-poly-cli))
+- **Multi-Rail AI Agent Toolpack (Node/TS):** [`@moni73/defi-agent-tools@1.3.1`](https://github.com/adityawirawan002/defi-agent-tools) (`npm i @moni73/defi-agent-tools@1.3.1`)
+- **Companion MCP & Swap Widget:** [`@moni73/solana-rug-swap-mcp@1.0.2`](https://www.npmjs.com/package/@moni73/solana-rug-swap-mcp) · [`@moni73/swap-widget@1.1.0`](https://www.npmjs.com/package/@moni73/swap-widget)
+- **Live Hugging Face Open Datasets (2):** [Moni73/polymarket-whale-uma-perps-snapshot](https://huggingface.co/datasets/Moni73/polymarket-whale-uma-perps-snapshot) · [Moni73/solana-rug-safety-and-defi-funding-snapshot](https://huggingface.co/datasets/Moni73/solana-rug-safety-and-defi-funding-snapshot)
 - **Python Whale Copy-Trading Bot:** [`polymarket-copy-trading-bot`](https://github.com/adityawirawan002/polymarket-copy-trading-bot)
 - **Zero-Server Discord/Telegram Alert Bot:** [`polymarket-whale-alert-bot`](https://github.com/adityawirawan002/polymarket-whale-alert-bot)
 
